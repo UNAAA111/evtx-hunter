@@ -60,3 +60,7 @@ python evtx_hunter.py security.evtx system.evtx --csv findings.csv
 `python -m unittest`
 
 Event counts were also compared with `Get-WinEvent` on two real logs (541 and 3,413 events) and matched.
+
+## License
+
+[MIT](LICENSE)
