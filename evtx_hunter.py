@@ -41,7 +41,8 @@ SCRIPT = [
 ]
 COMMANDS = [(re.compile(p, re.I | re.S), *rest) for p, *rest in COMMANDS]
 SCRIPT = [(re.compile(p, re.I), *rest) for p, *rest in SCRIPT]
-ENCODED = re.compile(r"\b(?:powershell|pwsh)(?:\.exe)?\b.*?\s[-/]e(?:c|nc|ncodedcommand|nco\w*)?\s+[\"']?([A-Za-z0-9+/=]{16,})", re.I | re.S)
+# PowerShell accepts any shortening of -EncodedCommand, and long dashes in place of the hyphen.
+ENCODED = re.compile(r"\b(?:powershell|pwsh)(?:\.exe)?\b.*?\s[-/\u2013\u2014\u2015]e(?:c|n(?:c(?:o\w*)?)?)?\s+[\"']?([A-Za-z0-9+/=]{16,})", re.I | re.S)
 SHADY_PATH = re.compile(r"powershell|pwsh|cmd(\.exe)?\s+/c|%comspec%|\\admin\$|\\temp\\|\\users\\public\\|\\programdata\\[^\\]+\.exe|rundll32|mshta", re.I)
 LSASS_ACCESS = {0x1010, 0x1410, 0x1438, 0x143A, 0x1F0FFF, 0x1F1FFF, 0x1FFFFF}
 
