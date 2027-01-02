@@ -50,6 +50,18 @@ class EvtxHunterTest(unittest.TestCase):
         spray = [ms.event(i, 4625, TargetUserName=f"user{i}", IpAddress="10.0.0.9") for i in range(10)]
         self.assertEqual(self.titles(*spray), ["Password spraying"])
 
+    def test_break_in_is_reported_once_per_account(self):
+        def fails(start):
+            return [ms.event(start + i, 4625, TargetUserName="bob", IpAddress="10.0.0.9") for i in range(10)]
+
+        def logons(start, user, count):
+            return [ms.event(start + i, 4624, TargetUserName=user, IpAddress="10.0.0.9", LogonType=3) for i in range(count)]
+        found = run(*fails(0), *logons(20, "bob", 50), *logons(100, "backup", 5))
+        self.assertEqual([f.detail.split()[0] for f in found if f.severity == "critical"], ["bob", "backup"])
+        # A new attack two hours later is reported again.
+        found = run(*fails(0), *logons(20, "bob", 5), *fails(7200), *logons(7220, "bob", 5))
+        self.assertEqual(len([f for f in found if f.severity == "critical"]), 2)
+
     def test_success_from_another_address_is_not_linked(self):
         fails = [ms.event(i, 4625, TargetUserName="bob", IpAddress="10.0.0.9") for i in range(10)]
         self.assertEqual(self.titles(*fails, ms.event(30, 4624, TargetUserName="bob", IpAddress="10.0.0.8", LogonType=3)), ["Password brute force"])

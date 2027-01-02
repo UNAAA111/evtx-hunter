@@ -166,6 +166,7 @@ class Hunter:
         self.findings = []
         self.failures = defaultdict(deque)  # (computer, source) -> (time, user)
         self.flagged = {}  # (computer, source) -> time of the last failure in the attack
+        self.breached = defaultdict(set)  # (computer, source) -> accounts already reported for this attack
 
     def add(self, e, severity, technique, title, detail):
         when = e.time.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -264,13 +265,16 @@ class Hunter:
             users = {name for _, name in recent}
             spray = len(users) >= max(5, len(recent) // 2)
             self.flagged[key] = e.time
+            self.breached.pop(key, None)
             self.add(e, "high", "T1110.003" if spray else "T1110.001", "Password spraying" if spray else "Password brute force",
                      f"{len(recent)} failed logons from {source} against {len(users)} account(s): {', '.join(sorted(users)[:5])}")
 
     def logon(self, e, user):
         source = e.get("IpAddress")
-        last = self.flagged.get((e.computer, source))
-        if last and timedelta(0) <= e.time - last <= timedelta(hours=1):
+        key = (e.computer, source)
+        last = self.flagged.get(key)
+        if last and timedelta(0) <= e.time - last <= timedelta(hours=1) and user.lower() not in self.breached[key]:
+            self.breached[key].add(user.lower())
             self.add(e, "critical", "T1078", "Successful logon after password attack", f"{user} logged on from {source} (type {e.get('LogonType')})")
         if e.get("LogonType") == "10" and is_public(source):
             self.add(e, "high", "T1021.001", "RDP logon from a public address", f"{user} from {source}")
