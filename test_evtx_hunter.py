@@ -1,3 +1,4 @@
+import base64
 import contextlib
 import io
 import json
@@ -57,6 +58,12 @@ class EvtxHunterTest(unittest.TestCase):
     def test_powershell_parameters_that_are_not_encoded(self):
         for command in ("powershell.exe -ExecutionPolicy Bypass -File C:\\scripts\\inventory.ps1", "powershell -enc notbase64!!"):
             self.assertIsNone(eh.decode_powershell(command))
+
+    def test_every_spelling_of_encoded_command(self):
+        # Windows PowerShell 5.1 runs all of these. The last three start with a long dash instead of a hyphen.
+        text = base64.b64encode("Write-Output works".encode("utf-16-le")).decode()
+        for flag in ("-e", "-ec", "-en", "-enc", "-enco", "-EncodedCommand", "/enc", "\u2013enc", "\u2014enc", "\u2015enc"):
+            self.assertEqual(eh.decode_powershell(f"powershell.exe -NoProfile {flag} {text}"), "Write-Output works", ascii(flag))
 
     def test_defender_and_sysmon(self):
         self.assertEqual(self.titles(
